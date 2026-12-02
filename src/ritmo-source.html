@@ -349,6 +349,21 @@ textarea.inp{height:auto;min-height:76px;padding:11px 14px;resize:vertical;line-
 .pr .best{display:grid;justify-items:end;line-height:1.1}
 
 .foot-tools{display:flex;flex-wrap:wrap;gap:2px}
+.brand-btn{padding:6px 8px 6px 6px;margin:-6px 0 -6px -6px;border-radius:10px;color:var(--ink)}
+.brand-btn:hover{background:var(--soft)}
+.brand-btn .chev{width:15px;height:15px;color:var(--ink-3);margin-left:-3px}
+.menu-scrim{position:fixed;inset:0;z-index:40}
+.menu{position:fixed;z-index:41;width:min(280px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px -8px rgba(17,17,18,.18),0 2px 6px rgba(17,17,18,.06);padding:6px;animation:menu-in .14s ease-out;transform-origin:top left}
+.menu-head{display:flex;gap:11px;align-items:center;padding:10px 10px 12px}
+.menu-head > svg{width:26px;height:26px;flex:none}
+.menu-head strong{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+.menu-head .sync{font-size:12px;color:var(--ink-3)}
+.menu-g{border-top:1px solid var(--line);padding:4px 0}
+.menu-i{display:flex;align-items:center;gap:11px;width:100%;height:42px;padding:0 10px;border-radius:10px;font-size:14px;text-align:left}
+.menu-i svg{width:18px;height:18px;color:var(--ink-2)}
+.menu-i:hover,.menu-i:focus-visible{background:var(--soft);outline:none}
+.menu-i.danger,.menu-i.danger svg{color:var(--granate)}
+@keyframes menu-in{from{opacity:0;transform:scale(.96) translateY(-4px)}}
 .foot-btn{font-size:12px;height:28px;color:var(--ink-3);padding:0 8px}
 .auth{max-width:420px;margin:56px auto 0;display:grid;gap:10px}
 .auth h1{font-size:clamp(34px,8vw,44px);letter-spacing:-.045em;line-height:1.05}
@@ -363,7 +378,7 @@ textarea.inp{height:auto;min-height:76px;padding:11px 14px;resize:vertical;line-
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
 
 @media (max-width:640px){
-  .wrap{padding-block:12px 56px}
+  .wrap{padding-block:22px 56px}
   .hero{margin-top:34px}
   .goal{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"i x t" "m m m";padding:14px;gap:12px 12px}
   .goal .mini i:nth-child(-n+63){display:grid}
@@ -767,6 +782,8 @@ async function persist(g, del = false) {
   inflight.delete(g.id);
   renderFoot();
 }
+// several docs at once: mark all as pending first, so the local snapshot fired by the first write doesn't drop the rest
+function persistMany(list) { if (col && !S.demo) list.forEach(x => pending.set(x.id, x)); list.forEach(x => persist(x)); }
 function applySnapshot(snap, first) {
   const local = new Map([...S.goals, ...S.workouts].map(g => [g.id, g]));
   const remoteIds = new Set();
@@ -784,8 +801,8 @@ function applySnapshot(snap, first) {
 
   if (first && !list.length) {
     const cached = S.demo ? null : lsRead();
-    if (cached && cached.length) { S.goals = cached; S.workouts = lsReadW(); indexWorkouts(); cached.concat(S.workouts).forEach(g => persist(g)); render(); return; }
-    if (!S.demo) enterDemo();
+    if (cached && cached.length) { S.goals = cached; S.workouts = lsReadW(); indexWorkouts(); persistMany(cached.concat(S.workouts)); render(); return; }
+    if (!S.demo) startEmpty();
     render(); return;
   }
   const goals = list.filter(x => x.kind !== "workout");
@@ -836,6 +853,7 @@ async function connect() {
 }
 
 /* ---------- example goals (shown until the first real goal) ---------- */
+function startEmpty() { S.demo = false; S.goals = []; S.workouts = []; indexWorkouts(); }
 function enterDemo() {
   S.demo = true;
   const t = today(); let seed = 7;
@@ -973,7 +991,7 @@ function renderHome() {
 
   return `
   <header class="bar">
-    <div class="brand">${MARK}Ritmo</div>
+    <button type="button" class="brand brand-btn" data-act="menu" aria-haspopup="menu" aria-label="Menú de Ritmo">${MARK}Ritmo<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg></button>
     <button class="btn btn-ink" data-act="new">${UI.plus}Nueva meta</button>
   </header>
   ${S.demo ? `<div class="banner card"><span><strong>Metas de ejemplo.</strong> Pruébalas; nada se guarda hasta que crees la primera tuya.</span><button class="btn btn-line" data-act="new">Crear mi primera meta</button></div>` : ""}
@@ -1379,6 +1397,32 @@ function signOut() {
   fbAuth.signOut();
 }
 
+/* ---------- brand menu: account and data tools ---------- */
+const MI = {
+  down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  up: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',
+  reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/>',
+  out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/>'
+};
+function openMenu(btn) {
+  const has = S.goals.length || S.workouts.length;
+  const item = (act, icon, label, danger) => `<button type="button" class="menu-i${danger ? " danger" : ""}" role="menuitem" data-menu="${act}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${MI[icon]}</svg>${label}</button>`;
+  const cls = S.syncErr ? "err" : S.mode === "cloud" ? "cloud" : "";
+  const status = S.syncErr ? "Sin sincronizar" : S.mode === "cloud" ? "Sincronizado" : "Guardado en este dispositivo";
+  const groups = [
+    !IN_CLAUDE ? [has ? item("export", "down", "Exportar copia") : "", item("import", "up", "Importar copia")].join("") : "",
+    has ? item("wipe", "reset", "Empezar de cero", true) : "",
+    FB && S.authUser ? item("signout", "out", "Cerrar sesión") : ""
+  ].filter(Boolean);
+  const rc = btn.getBoundingClientRect();
+  lastFocus = btn;
+  layer.innerHTML = `<div class="menu-scrim" data-scrim></div><div class="menu" role="menu" style="top:${Math.round(rc.bottom + 8)}px;left:${Math.round(Math.max(12, rc.left - 6))}px">
+    <div class="menu-head">${MARK}<div><strong>${S.authUser ? esc(S.authUser) : "Ritmo"}</strong><span class="sync ${cls}"><i></i>${status}</span></div></div>
+    ${groups.map(g => `<div class="menu-g">${g}</div>`).join("")}
+  </div>`;
+  layer.querySelector(".menu-i")?.focus({ preventScroll: true });
+}
+
 /* ---------- export / import (outside Claude only) ---------- */
 function exportData() {
   const data = { app: "ritmo", version: 2, exported: new Date().toISOString(), goals: S.goals, workouts: S.workouts };
@@ -1400,7 +1444,9 @@ function importData() {
         if (S.demo) { S.demo = false; S.goals = []; S.workouts = []; }
         const put = (arr, x) => { const i = arr.findIndex(y => y.id === x.id); if (i >= 0) arr[i] = x; else arr.push(x); };
         goals.forEach(g => put(S.goals, g)); works.forEach(w => put(S.workouts, { ...w, kind: "workout" }));
-        indexWorkouts(); [...goals, ...works].forEach(x => persist(S.goals.find(g => g.id === x.id) || S.workouts.find(w => w.id === x.id)));
+        indexWorkouts();
+        const refs = [...goals, ...works].map(x => S.goals.find(g => g.id === x.id) || S.workouts.find(w => w.id === x.id)).filter(Boolean);
+        persistMany(refs);
         closeSheet(); go({ name: "home" }); toast("Copia importada");
       });
     });
@@ -1421,7 +1467,8 @@ function renderFoot() {
     wipe ? small("wipe", "Empezar de cero") : "",
     FB && S.authUser ? small("signout", "Cerrar sesión") : ""
   ].join("");
-  f.innerHTML = `<span class="sync ${cls}"><i></i>${txt}${FB && S.authUser ? ` · ${esc(S.authUser)}` : ""}</span>${tools ? `<span class="foot-tools">${tools}</span>` : "<span>Ritmo</span>"}`;
+  void tools;
+  f.innerHTML = `<span class="sync ${cls}"><i></i>${txt}</span>`;
 }
 function go(view) { S.view = view; if (view.name === "goal") { S.year = today().getFullYear(); S.wShow = 15; } render(); window.scrollTo(0, 0); }
 
@@ -1438,6 +1485,11 @@ function openSheet(html, onMount, onClose) {
   if (f && matchMedia("(pointer:fine)").matches) f.focus();
 }
 function closeSheet() { const oc = S.onClose; S.onClose = null; if (oc) oc(); layer.innerHTML = ""; if (S.dirty) render(); lastFocus && lastFocus.focus && lastFocus.focus(); }
+layer.addEventListener("click", e => {
+  const m = e.target.closest("[data-menu]"); if (!m) return;
+  const act = m.dataset.menu; layer.innerHTML = "";
+  ({ export: exportData, import: importData, wipe: confirmWipe, signout: signOut })[act]?.();
+});
 layer.addEventListener("click", e => { if (e.target.matches("[data-scrim]")) closeSheet(); if (e.target.closest("[data-close]")) closeSheet(); });
 document.addEventListener("keydown", e => { if (e.key !== "Escape") return; const pk = document.querySelector(".pick-scrim"); if (pk) pk.remove(); else if (layer.innerHTML) closeSheet(); });
 
@@ -1629,6 +1681,7 @@ app.addEventListener("click", e => {
     else if (act === "export") exportData();
     else if (act === "import") importData();
     else if (act === "signout") signOut();
+    else if (act === "menu") openMenu(t.closest("[data-act]"));
     else if (act === "wmore") { S.wShow += 20; render(); }
     else if (act === "arch") { S.showArch = !S.showArch; render(); }
     else if (act === "archive" && g) { g.archived = !g.archived; persist(g); if (g.archived) { go({ name: "home" }); toast("Meta archivada"); } else { render(); toast("Meta restaurada"); } }
@@ -1650,7 +1703,7 @@ app.addEventListener("keydown", e => {
 
 /* ---------- boot ---------- */
 const cached = lsRead();
-if (cached && cached.length) { S.goals = cached; S.workouts = lsReadW(); indexWorkouts(); } else enterDemo();
+if (cached && cached.length) { S.goals = cached; S.workouts = lsReadW(); indexWorkouts(); } else startEmpty();
 S.authPending = !!FB;
 render();
 connect();
