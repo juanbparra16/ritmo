@@ -1527,6 +1527,41 @@ function dragDismiss(sheet, close) {
   };
   sheet.addEventListener("touchend", end); sheet.addEventListener("touchcancel", end);
 }
+/* phone: swipe right from the left edge of a goal to go back home, like iOS */
+(() => {
+  let x0 = null, y0 = 0, t0 = 0, dx = 0, active = false;
+  const reset = () => { app.style.transition = ""; app.style.transform = ""; app.style.opacity = ""; };
+  document.addEventListener("touchstart", e => {
+    x0 = null; active = false; dx = 0;
+    if (S.view.name !== "goal" || layer.innerHTML || document.querySelector(".pick-scrim") || e.touches.length !== 1) return;
+    const t = e.touches[0]; if (t.clientX > 36) return;
+    x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
+  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (x0 === null) return;
+    const t = e.touches[0], d = t.clientX - x0, v = t.clientY - y0;
+    if (!active) {
+      if (d > 10 && Math.abs(d) > Math.abs(v) * 1.2) { active = true; app.style.transition = "none"; }
+      else if (Math.abs(v) > 10 || d < -10) { x0 = null; return; }
+      else return;
+    }
+    e.preventDefault();
+    dx = Math.max(0, d - 10);
+    app.style.transform = `translateX(${dx}px)`; app.style.opacity = String(1 - Math.min(.5, dx / 700));
+  }, { passive: false });
+  const end = () => {
+    if (x0 === null || !active) { x0 = null; return; }
+    x0 = null; active = false;
+    const fast = dx > 40 && dx / Math.max(1, Date.now() - t0) > .45;
+    app.style.transition = "transform .2s cubic-bezier(.2,.8,.2,1), opacity .2s ease";
+    if (dx > window.innerWidth * .3 || fast) {
+      app.style.transform = `translateX(${window.innerWidth}px)`; app.style.opacity = "0";
+      setTimeout(() => { app.style.transition = "none"; go({ name: "home" }); app.style.transform = "translateX(-24px)"; app.style.opacity = "0";
+        requestAnimationFrame(() => requestAnimationFrame(() => { app.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s ease"; reset(); setTimeout(() => { app.style.transition = ""; }, 260); })); }, 190);
+    } else { reset(); setTimeout(() => { app.style.transition = ""; }, 220); }
+  };
+  document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
+})();
 let lockY = 0;
 function syncLock() {
   const open = !!(layer.querySelector(".scrim,.menu-scrim") || document.querySelector(".pick-scrim"));
