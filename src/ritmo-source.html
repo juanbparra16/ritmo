@@ -189,6 +189,9 @@ p{margin:0}
 .d-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:44px}
 
 /* sheet */
+.under{position:fixed;inset:0;z-index:0;overflow:hidden;background:var(--bg);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);pointer-events:none}
+.under::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--dim,.1)}
+#app.swiping{position:relative;z-index:1;background:var(--bg);min-height:100vh;box-shadow:-10px 0 30px rgba(0,0,0,.14);will-change:transform}
 body.locked{position:fixed;left:0;right:0;overflow:hidden}
 .scrim,.pick-scrim{overscroll-behavior:contain}
 .sheet{overscroll-behavior:contain}
@@ -1009,9 +1012,9 @@ function renderHome() {
   </section>
   ${active.length ? `
   <section class="sec">
-    <div class="sec-head"><h2><span class="only-desk">Último año</span><span class="only-phone">Últimos 6 meses</span></h2>${legend("var(--cobalto)")}</div>
+    <div class="sec-head"><h2>Todas las metas juntas</h2>${legend("var(--cobalto)")}</div>
     <div class="mosaic card"><div class="weeks">${mosaic}</div>
-      <div class="mosaic-foot"><span><span class="only-desk">${fmtShort(start)}</span><span class="only-phone">${fmtShort(addDays(start, 26 * 7))}</span></span><span>Todas las metas juntas</span><span>Hoy</span></div></div>
+      <div class="mosaic-foot"><span><span class="only-desk">${fmtShort(start)}</span><span class="only-phone">${fmtShort(addDays(start, 26 * 7))}</span></span><span><span class="only-desk">Último año</span><span class="only-phone">Últimos 6 meses</span></span><span>Hoy</span></div></div>
   </section>` : ""}
   <footer class="foot" id="foot"></footer>`;
 }
@@ -1476,7 +1479,12 @@ function renderFoot() {
   void tools;
   f.innerHTML = `<span class="sync ${cls}"><i></i>${txt}</span>`;
 }
-function go(view) { S.view = view; if (view.name === "goal") { S.year = today().getFullYear(); S.wShow = 15; } render(); window.scrollTo(0, 0); }
+function go(view, keepY) {
+  if (S.view.name === "home" && view.name !== "home") S.homeY = window.scrollY;
+  const back = view.name === "home" && S.view.name !== "home";
+  S.view = view; if (view.name === "goal") { S.year = today().getFullYear(); S.wShow = 15; }
+  render(); window.scrollTo(0, back ? (S.homeY || 0) : 0);
+}
 
 /* ---------- sheets ---------- */
 const layer = document.getElementById("layer");
@@ -1527,10 +1535,15 @@ function dragDismiss(sheet, close) {
   };
   sheet.addEventListener("touchend", end); sheet.addEventListener("touchcancel", end);
 }
-/* phone: swipe right from the left edge of a goal to go back home, like iOS */
+/* phone: swipe right from the left edge of a goal to go back home, like iOS: the home screen waits underneath */
 (() => {
-  let x0 = null, y0 = 0, t0 = 0, dx = 0, active = false;
-  const reset = () => { app.style.transition = ""; app.style.transform = ""; app.style.opacity = ""; };
+  let x0 = null, y0 = 0, t0 = 0, dx = 0, active = false, under = null;
+  const W = () => window.innerWidth;
+  const paint = x => {
+    app.style.transform = `translate3d(${x}px,0,0)`;
+    if (under) { under.firstChild.style.transform = `translate3d(${-W() * .28 * (1 - x / W())}px,${-(S.homeY || 0)}px,0)`; under.style.setProperty("--dim", String(.1 * (1 - x / W()))); }
+  };
+  const cleanup = () => { app.classList.remove("swiping"); app.style.transition = ""; app.style.transform = ""; if (under) { under.remove(); under = null; } };
   document.addEventListener("touchstart", e => {
     x0 = null; active = false; dx = 0;
     if (S.view.name !== "goal" || layer.innerHTML || document.querySelector(".pick-scrim") || e.touches.length !== 1) return;
@@ -1541,24 +1554,27 @@ function dragDismiss(sheet, close) {
     if (x0 === null) return;
     const t = e.touches[0], d = t.clientX - x0, v = t.clientY - y0;
     if (!active) {
-      if (d > 10 && Math.abs(d) > Math.abs(v) * 1.2) { active = true; app.style.transition = "none"; }
-      else if (Math.abs(v) > 10 || d < -10) { x0 = null; return; }
+      if (d > 10 && Math.abs(d) > Math.abs(v) * 1.2) {
+        active = true;
+        under = document.createElement("div"); under.className = "under"; under.setAttribute("aria-hidden", "true");
+        under.innerHTML = `<div class="wrap">${renderHome()}</div>`;
+        const f = under.querySelector("#foot"); if (f) f.removeAttribute("id");
+        document.body.appendChild(under);
+        app.classList.add("swiping"); app.style.transition = "none";
+      } else if (Math.abs(v) > 10 || d < -10) { x0 = null; return; }
       else return;
     }
     e.preventDefault();
-    dx = Math.max(0, d - 10);
-    app.style.transform = `translateX(${dx}px)`; app.style.opacity = String(1 - Math.min(.5, dx / 700));
+    dx = Math.max(0, d - 10); paint(dx);
   }, { passive: false });
   const end = () => {
     if (x0 === null || !active) { x0 = null; return; }
     x0 = null; active = false;
     const fast = dx > 40 && dx / Math.max(1, Date.now() - t0) > .45;
-    app.style.transition = "transform .2s cubic-bezier(.2,.8,.2,1), opacity .2s ease";
-    if (dx > window.innerWidth * .3 || fast) {
-      app.style.transform = `translateX(${window.innerWidth}px)`; app.style.opacity = "0";
-      setTimeout(() => { app.style.transition = "none"; go({ name: "home" }); app.style.transform = "translateX(-24px)"; app.style.opacity = "0";
-        requestAnimationFrame(() => requestAnimationFrame(() => { app.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s ease"; reset(); setTimeout(() => { app.style.transition = ""; }, 260); })); }, 190);
-    } else { reset(); setTimeout(() => { app.style.transition = ""; }, 220); }
+    const ease = "transform .24s cubic-bezier(.2,.8,.2,1)";
+    app.style.transition = ease; if (under) under.firstChild.style.transition = ease;
+    if (dx > W() * .3 || fast) { paint(W()); setTimeout(() => { cleanup(); go({ name: "home" }); }, 240); }
+    else { paint(0); setTimeout(cleanup, 240); }
   };
   document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
 })();
