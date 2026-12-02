@@ -769,7 +769,7 @@ function lastTimeFor(id, w) {
 }
 function lastUnit(id, g) {
   for (const o of gymWorkouts(g)) { const e = (o.exercises || []).find(e => exId(e) === id); if (e && e.unit) return e.unit; }
-  return "kg";
+  return "lb"; // default pounds; each exercise can switch to kg and remembers it
 }
 function recentIds(g, mode) {
   const out = [];
