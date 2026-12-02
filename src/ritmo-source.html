@@ -531,7 +531,7 @@ const POSES = {
   natacion: eq("M5 34c4 3 8 3 12 0s8-3 12 0s8 3 12 0M5 41c4 3 8 3 12 0s8-3 12 0s8 3 12 0") + fig([34, 24], [30, 26], [14, 28], [[36, 18], [42, 14]], [[24, 30], [20, 30]], [[8, 26], [3, 28]]),
   lazo: fig([24, 8], [24, 13], [24, 28], [[18, 22], [16, 28]], [[30, 22], [32, 28]], [[22, 36], [22, 41]], [[26, 36], [26, 41]]) + eq("M16 28c-9 8-8 16 8 16s17-8 8-16")
 };
-const exSvg = (id, fb) => POSES[id] ? `<svg viewBox="0 0 48 48" aria-hidden="true">${POSES[id]}</svg>` : eqSvg((CAT.get(id) || {}).eq || fb);
+const exSvg = (id, fb) => { const p = POSES[id] ? id : (CAT.get(id) || {}).pose; return POSES[p] ? `<svg viewBox="0 0 48 48" aria-hidden="true">${POSES[p]}</svg>` : eqSvg((CAT.get(id) || {}).eq || fb); };
 
 const MUSCLES = ["Pecho","Espalda","Piernas","Glúteos","Hombros","Brazos","Core"];
 const CATALOG = [
@@ -550,12 +550,39 @@ const CATALOG = [
   ["curl_barra","Curl de bíceps con barra","Brazos","barbell",["Curl de bíceps"]],["curl_manc","Curl con mancuernas","Brazos","dumbbell"],["curl_martillo","Curl martillo","Brazos","dumbbell"],
   ["curl_polea","Curl en polea","Brazos","cable"],["triceps_polea","Extensión de tríceps en polea","Brazos","cable",["Extensión de tríceps"]],["press_frances","Press francés","Brazos","barbell"],["triceps_manc","Tríceps con mancuerna","Brazos","dumbbell"],
   ["abdominales","Abdominales","Core","mat"],["plancha","Plancha","Core","mat"],["elev_piernas","Elevación de piernas","Core","pullup"],
-  ["crunch_maq","Crunch en máquina","Core","seated"],["rueda","Rueda abdominal","Core","mat"],["giros","Giros rusos","Core","kettle"]
-].map(([id, name, muscle, eq, alias]) => ({ id, name, muscle, eq, alias: alias || [], kind: "strength" }));
+  ["crunch_maq","Crunch en máquina","Core","seated"],["rueda","Rueda abdominal","Core","mat"],["giros","Giros rusos","Core","kettle"],
+  // more machines and variations; the last field reuses a similar pictogram
+  ["press_declinado","Press declinado","Pecho","bench",0,"press_banca"],["press_incl_maq","Press inclinado en máquina","Pecho","seated",0,"press_pecho_maq"],
+  ["aperturas_manc","Aperturas con mancuernas","Pecho","dumbbell",0,"press_manc"],["press_smith_pecho","Press en Smith","Pecho","rack",["Smith banca"],"press_banca"],["flexiones","Flexiones de pecho","Pecho","mat",["Lagartijas"],"plancha"],
+  ["jalon_cerrado","Jalón agarre cerrado","Espalda","pulldown",["Jalón en V"],"jalon"],["jalon_unilateral","Jalón unilateral en máquina","Espalda","pulldown",0,"jalon"],
+  ["remo_t","Remo en T","Espalda","barbell",["Remo T"],"remo_barra"],["remo_alto","Remo alto en máquina","Espalda","seated",["Remo Hammer"],"remo_maq"],
+  ["dominadas_asist","Dominadas asistidas en máquina","Espalda","pullup",["Dominadas asistidas"],"dominadas"],["jalon_brazos_rectos","Jalón con brazos rectos","Espalda","cable",0,"pullover"],
+  ["encogimientos","Encogimientos (trapecio)","Espalda","dumbbell",["Encogimientos","Shrugs"],"peso_muerto"],
+  ["curl_fem_sentado","Curl femoral sentado","Piernas","seated",0,"ext_cuad"],["curl_fem_acostado","Curl femoral acostado","Piernas","bench",["Curl femoral tumbado"],"curl_fem"],
+  ["sentadilla_smith","Sentadilla en Smith","Piernas","rack",0,"sentadilla"],["sentadilla_goblet","Sentadilla goblet","Piernas","kettle",0,"sentadilla"],
+  ["sentadilla_sumo","Sentadilla sumo","Piernas","kettle",0,"sentadilla"],["pendulo","Sentadilla péndulo","Piernas","legpress",["Péndulo"],"hack"],
+  ["prensa_horizontal","Prensa horizontal","Piernas","legpress",0,"prensa"],["step_up","Subida al cajón","Piernas","dumbbell",["Step up"],"zancadas"],
+  ["zancada_caminando","Zancadas caminando","Piernas","dumbbell",0,"zancadas"],["pantorrillas_sentado","Pantorrillas sentado","Piernas","seated",0,"pantorrillas"],
+  ["pantorrillas_prensa","Pantorrillas en prensa","Piernas","legpress",0,"prensa"],["pm_sumo","Peso muerto sumo","Piernas","barbell",0,"peso_muerto"],
+  ["hip_thrust_maq","Hip thrust en máquina","Glúteos","seated",0,"hip_thrust"],["patada_maq","Patada de glúteo en máquina","Glúteos","seated",0,"patada_polea"],
+  ["abduccion_polea","Abducción en polea","Glúteos","cable",0,"patada_polea"],["kickback_smith","Patada de glúteo en Smith","Glúteos","rack",0,"patada_polea"],
+  ["press_arnold","Press Arnold","Hombros","dumbbell",0,"press_hombro_manc"],["elev_lat_polea","Elevaciones laterales en polea","Hombros","cable",0,"elev_lat"],
+  ["elev_lat_maq","Elevaciones laterales en máquina","Hombros","seated",0,"elev_lat"],["remo_menton","Remo al mentón","Hombros","barbell",0,"press_militar"],
+  ["pajaros","Pájaros con mancuernas","Hombros","dumbbell",["Vuelos posteriores"],"deltoide_post"],
+  ["curl_scott","Curl en banco Scott","Brazos","bench",["Curl predicador"],"curl_barra"],["curl_maq","Curl de bíceps en máquina","Brazos","seated",0,"curl_barra"],
+  ["curl_concentrado","Curl concentrado","Brazos","dumbbell",0,"curl_manc"],["curl_z","Curl con barra Z","Brazos","barbell",0,"curl_barra"],
+  ["triceps_cuerda","Tríceps con cuerda","Brazos","cable",0,"triceps_polea"],["triceps_tras_nuca","Extensión de tríceps sobre la cabeza","Brazos","dumbbell",0,"triceps_manc"],
+  ["patada_triceps","Patada de tríceps","Brazos","dumbbell",0,"triceps_manc"],["fondos_maq","Fondos en máquina","Brazos","seated",0,"fondos"],["press_cerrado","Press cerrado","Brazos","bench",0,"press_banca"],
+  ["crunch_polea","Crunch en polea","Core","cable",["Crunch de rodillas en polea"],"crunch_maq"],["plancha_lateral","Plancha lateral","Core","mat",0,"plancha"],
+  ["lenador","Leñador en polea","Core","cable",["Oblicuos en polea"],"giros"],["silla_romana","Elevación de rodillas en silla romana","Core","dip",["Silla romana"],"elev_piernas"],
+  ["bicicleta_abd","Bicicleta abdominal","Core","mat",0,"abdominales"]
+].map(([id, name, muscle, eq, alias, pose]) => ({ id, name, muscle, eq, alias: alias || [], pose, kind: "strength" }));
 const CARDIO_CAT = [
   ["cinta","Caminadora","treadmill",["Cinta"]],["bici","Bicicleta estática","bike",["Bicicleta"]],["spinning","Spinning","bike"],["eliptica","Elíptica","elliptical"],
-  ["remo_c","Remo","rower"],["escaladora","Escaladora","stairs"],["caminata","Caminata","walk"],["natacion","Natación","swim"],["lazo","Saltar lazo","rope"]
-].map(([id, name, eq, alias]) => ({ id, name, eq, alias: alias || [], muscle: "Cardio", kind: "cardio" }));
+  ["remo_c","Remo","rower"],["escaladora","Escaladora","stairs"],["caminata","Caminata","walk"],["natacion","Natación","swim"],["lazo","Saltar lazo","rope"],
+  ["cinta_inclinada","Caminadora inclinada","treadmill",["Caminata inclinada"],"cinta"],["trote","Trote","walk",["Correr"],"caminata"],["bici_reclinada","Bicicleta reclinada","bike"],
+  ["air_bike","Air bike","bike",["Assault bike"]],["escaleras","Escaleras (stair master)","stairs",["Stair master"],"escaladora"],["skierg","SkiErg","rower",0,"remo_c"]
+].map(([id, name, eq, alias, pose]) => ({ id, name, eq, alias: alias || [], pose, muscle: "Cardio", kind: "cardio" }));
 const CAT = new Map([...CATALOG, ...CARDIO_CAT].map(c => [c.id, c]));
 
 
@@ -1378,6 +1405,7 @@ function importData() {
       });
     });
   });
+  inp.hidden = true; document.body.appendChild(inp); setTimeout(() => inp.remove(), 60000);
   inp.click();
 }
 
