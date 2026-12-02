@@ -1,11 +1,10 @@
-// Pega aquí la configuración de tu app web de Firebase (Configuración del proyecto > Tus apps).
-// Mientras sea null, Ritmo funciona sin cuenta y guarda todo solo en este navegador.
-window.RITMO_FIREBASE = null;
-/* Ejemplo:
+// Configuración de la app web de Firebase (proyecto ritmo-167).
+// Estos valores no son secretos: lo que protege los datos son las reglas de firestore.rules.
 window.RITMO_FIREBASE = {
-  apiKey: "AIza...",
-  authDomain: "tu-proyecto.firebaseapp.com",
-  projectId: "tu-proyecto",
-  appId: "1:123:web:abc"
+  apiKey: "AIzaSyCBKMlLXamo8pkfI64gqCopjzWu88HE1GI",
+  authDomain: "ritmo-167.firebaseapp.com",
+  projectId: "ritmo-167",
+  storageBucket: "ritmo-167.firebasestorage.app",
+  messagingSenderId: "697671155493",
+  appId: "1:697671155493:web:06da36f85fdd2fa44b64cc"
 };
-*/

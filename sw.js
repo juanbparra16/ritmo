@@ -1,5 +1,5 @@
 // Ritmo: abre sin conexión. La página va primero a la red (para recibir cambios) y si no hay, usa la copia guardada.
-const CACHE = "ritmo-v1";
+const CACHE = "ritmo-v2";
 const SHELL = ["./", "index.html", "firebase-config.js", "manifest.webmanifest", "icons/apple-touch-icon.png", "icons/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
