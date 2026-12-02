@@ -194,7 +194,8 @@ p{margin:0}
 #app.swiping{position:relative;z-index:1;background:var(--bg);min-height:100vh;box-shadow:-10px 0 30px rgba(0,0,0,.14);will-change:transform}
 body.locked{position:fixed;left:0;right:0;overflow:hidden}
 .scrim,.pick-scrim{overscroll-behavior:contain}
-.sheet{overscroll-behavior:contain}
+.scrim .sheet,.pick-scrim .sheet{overscroll-behavior:contain;overflow-x:hidden}
+.sheet input,.sheet select,.sheet textarea{min-width:0;max-width:100%}
 .scrim{position:fixed;inset:0;background:var(--scrim);z-index:40;display:grid;place-items:center;padding:24px;animation:fade .18s ease;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 .sheet{width:min(540px,100%);max-height:calc(100% - 24px);overflow:auto;background:var(--surface);border-radius:22px;padding:24px 24px 20px;box-shadow:0 30px 80px -20px rgba(0,0,0,.35);animation:rise .24s cubic-bezier(.2,.8,.2,1)}
 .sheet h2{font-size:24px;letter-spacing:-.035em;line-height:1.15}
@@ -275,9 +276,14 @@ textarea.inp{height:auto;min-height:76px;padding:11px 14px;resize:vertical;line-
 .wk-top{position:sticky;top:0;z-index:2;background:var(--surface);display:flex;align-items:center;gap:10px;padding:16px 0 12px;border-bottom:1px solid var(--line);margin-bottom:6px}
 .wk-top h2{flex:1;font-size:20px}
 .wk-top .saved{font-size:12px;color:var(--ink-3)}
-.wk-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.wk-meta label{display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--ink-2)}
-.wk-meta .inp{height:44px;padding:0 10px;font-size:15px}
+/* date + arrival: one box split in two, each half a label over its value */
+.wk-meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line-2);border-radius:14px;background:var(--surface);overflow:hidden}
+.wk-meta label{display:grid;gap:2px;min-width:0;padding:9px 14px 7px;font-size:12px;font-weight:600;color:var(--ink-3);cursor:pointer}
+.wk-meta label + label{border-left:1px solid var(--line)}
+.wk-meta label:focus-within{background:var(--soft)}
+.wk-meta .inp{height:26px;width:100%;min-width:0;padding:0;border:0;border-radius:0;background:transparent;font-size:16px;font-weight:600;color:var(--ink);box-shadow:none!important;-webkit-appearance:none;appearance:none;text-align:left;display:block}
+.wk-meta .inp::-webkit-date-and-time-value{text-align:left;margin:0}
+.wk-meta .inp::-webkit-calendar-picker-indicator{opacity:.45;margin:0}
 .wk-sec{margin-top:24px;display:grid;gap:10px}
 .wk-sec > h3{font-size:15px;letter-spacing:-.015em;display:flex;justify-content:space-between;align-items:baseline}
 .ex{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px;background:color-mix(in oklab,var(--g) 2.5%,var(--surface))}
