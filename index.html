@@ -224,6 +224,22 @@ textarea.inp{height:auto;min-height:76px;padding:11px 14px;resize:vertical;line-
 .inp:focus{outline:none;border-color:var(--g,var(--ink));box-shadow:0 0 0 3px color-mix(in oklab,var(--g,var(--ink)) 18%,transparent)}
 .name-row{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
 .name-row .ico{width:46px;height:46px}
+.look-btn{position:relative;cursor:pointer;transition:transform .12s}
+.look-btn:active{transform:scale(.94)}
+.look-badge{position:absolute;right:-5px;bottom:-5px;width:19px;height:19px;border-radius:50%;background:var(--surface);color:var(--ink-2);display:grid;place-items:center;box-shadow:0 0 0 1px var(--line-2),0 1px 3px rgba(0,0,0,.08)}
+.look-badge svg{width:12px;height:12px}
+.look-btn[aria-expanded="true"] .look-badge svg{transform:rotate(180deg)}
+.look{display:grid;gap:14px;margin-top:4px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);animation:look-in .16s ease-out}
+.look .swatches{gap:0;justify-content:space-between}
+.look .swatches label{width:28px;height:28px}
+.look .picker{border:0;padding:0;max-height:212px;overflow:auto;grid-template-columns:repeat(auto-fill,minmax(40px,1fr))}
+.look .seg-mini{background:var(--soft);border-radius:10px;padding:3px;display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.look .seg-mini button{height:30px;border-radius:8px}
+.look .seg-mini button[aria-pressed="true"]{background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.look .emoji-own{margin-top:-4px}
+.look-foot{display:flex;justify-content:flex-end}
+.look-foot .btn{height:34px;font-size:13px}
+@keyframes look-in{from{opacity:0;transform:translateY(-4px)}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:12px;background:var(--soft);gap:2px}
 .seg input{position:absolute;opacity:0;pointer-events:none}
@@ -1629,13 +1645,15 @@ function goalForm(g) {
     <p class="lead">${isNew ? "Algo pequeño que quieras repetir." : "Los cambios no borran tu historial."}</p>
     <form class="form" id="gform" novalidate style="--g:${gc(g)}">
       <div class="field"><label for="f-name">Nombre</label>
-        <div class="name-row"><span class="ico" id="f-preview" aria-hidden="true"></span><input class="inp" id="f-name" maxlength="60" required placeholder="Meditar 10 minutos" value="${esc(g.name)}" autofocus autocomplete="off"></div></div>
-      <div class="field"><span class="flabel">Color</span>
-        <div class="swatches">${PALETTE.map(([id, name]) => `<input type="radio" name="f-color" id="f-c-${id}" value="${id}" ${g.color === id ? "checked" : ""}><label for="f-c-${id}" style="--sw:var(--${id})" title="${name}" aria-label="${name}"></label>`).join("")}</div></div>
-      <div class="field"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="flabel">Ícono</span>
-        <div class="picker-tabs" role="group" aria-label="Tipo de ícono"><button type="button" data-tab="i">Íconos</button><button type="button" data-tab="e">Emoji</button></div></div>
-        <div class="picker" id="f-picker"></div>
-        <div class="emoji-own" id="f-own" hidden><input class="inp" id="f-emoji" maxlength="16" placeholder="🙂" aria-label="Escribe tu propio emoji" autocomplete="off"><span class="hint">O escribe cualquier emoji con tu teclado.</span></div></div>
+        <div class="name-row"><button type="button" class="ico look-btn" id="f-preview" aria-expanded="false" aria-controls="f-look" aria-label="Cambiar ícono y color"></button><input class="inp" id="f-name" maxlength="60" required placeholder="Meditar 10 minutos" value="${esc(g.name)}" autofocus autocomplete="off"></div>
+        <span class="hint" id="f-look-hint">Toca el ícono para cambiarlo y elegir el color.</span>
+        <div class="look" id="f-look" hidden>
+          <div class="swatches" role="radiogroup" aria-label="Color">${PALETTE.map(([id, name]) => `<input type="radio" name="f-color" id="f-c-${id}" value="${id}" ${g.color === id ? "checked" : ""}><label for="f-c-${id}" style="--sw:var(--${id})" title="${name}" aria-label="${name}"></label>`).join("")}</div>
+          <div class="picker-tabs seg-mini" role="group" aria-label="Tipo de ícono"><button type="button" data-tab="i">Íconos</button><button type="button" data-tab="e">Emoji</button></div>
+          <div class="picker" id="f-picker"></div>
+          <div class="emoji-own" id="f-own" hidden><input class="inp" id="f-emoji" maxlength="16" placeholder="🙂" aria-label="Escribe tu propio emoji" autocomplete="off"><span class="hint">O escribe cualquier emoji con tu teclado.</span></div>
+          <div class="look-foot"><button type="button" class="btn btn-line" id="f-look-done">Listo</button></div>
+        </div></div>
       <div class="field"><span class="flabel">Cómo se mide</span>
         <div class="seg tall tint"><input type="radio" name="f-type" id="f-type-check" value="check" ${g.type !== "qty" && g.type !== "gym" ? "checked" : ""}><label for="f-type-check"><span>Binario<small>Lo hice o no</small></span></label><input type="radio" name="f-type" id="f-type-qty" value="qty" ${g.type === "qty" ? "checked" : ""}><label for="f-type-qty"><span>Cantidad<small>Vasos, minutos</small></span></label><input type="radio" name="f-type" id="f-type-gym" value="gym" ${g.type === "gym" ? "checked" : ""}><label for="f-type-gym"><span>Entrenos<small>Series, peso, cardio</small></span></label></div></div>
       <div class="two" id="f-qty" ${g.type === "qty" ? "" : "hidden"}>
@@ -1652,7 +1670,11 @@ function goalForm(g) {
     </form>`, sheet => {
     const form = sheet.querySelector("#gform");
     const preview = sheet.querySelector("#f-preview"), picker = sheet.querySelector("#f-picker"), own = sheet.querySelector("#f-own");
-    const paintPreview = () => { preview.innerHTML = iconInner(icon); };
+    const look = sheet.querySelector("#f-look");
+    const paintPreview = () => { preview.innerHTML = iconInner(icon) + '<span class="look-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg></span>'; };
+    const setLook = open => { look.hidden = !open; preview.setAttribute("aria-expanded", open); sheet.querySelector("#f-look-hint").hidden = open; };
+    preview.addEventListener("click", () => setLook(look.hidden));
+    sheet.querySelector("#f-look-done").addEventListener("click", () => setLook(false));
     const paintPicker = () => {
       sheet.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === tab));
       own.hidden = tab !== "e";
